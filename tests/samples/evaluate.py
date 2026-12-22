@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 from app.extraction.fields import extract
-from app.extraction.sandbox import Sandbox
+from app.extraction.sandbox import ExtractionError, Sandbox
 from tests.samples import generate as g
 
 
@@ -45,12 +45,18 @@ def main():
     ap.add_argument("--out")
     args = ap.parse_args()
     box, right, total, wrong = Sandbox(), Counter(), Counter(), []
+    retried = []
     with tempfile.TemporaryDirectory() as tmp:
         started = time.time()
         count = 0
         for label, path, truth in cases(args.name, Path(tmp)):
             count += 1
-            res = extract(box.extract(str(path), 300, 2500, 1.4))
+            try:
+                ir = box.extract(str(path), 300, 2500, 1.4)
+            except ExtractionError as exc:  # the worker also retries a crashed child once
+                retried.append(f"{label}: {exc}")
+                ir = box.extract(str(path), 300, 2500, 1.4)
+            res = extract(ir)
             for field, expected in truth.items():
                 if field == "line_items":
                     continue
@@ -80,7 +86,7 @@ def main():
 
     head_wrong = [w for w in wrong if ": line " not in w]
     missing = sum(w.endswith("got None") for w in head_wrong)
-    report = {"header_missing_flagged_blank": missing, "header_wrong_value": len(head_wrong) - missing, "set": args.name, "documents": count, "seconds": round(time.time() - started, 1),
+    report = {"header_missing_flagged_blank": missing, "header_wrong_value": len(head_wrong) - missing, "retried_after_crash": retried, "set": args.name, "documents": count, "seconds": round(time.time() - started, 1),
               "header_fields": pct(header), "line_item_cells": pct(lines),
               "per_field": {k: f"{right[k]}/{total[k]}" for k in total}, "errors": wrong}
     print(json.dumps(report, indent=2))

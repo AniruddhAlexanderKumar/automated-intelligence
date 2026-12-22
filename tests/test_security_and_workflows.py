@@ -7,6 +7,7 @@ import re
 import zipfile
 
 import openpyxl
+import pytest
 
 from app import models as m
 from app.config import Settings
@@ -99,7 +100,10 @@ def test_formula_injection_is_neutralised(account):
     d = a.get(a.url(f"/documents/{doc['id']}")).json()
     a.patch(a.url(f"/documents/{d['id']}"), json={"version": d["version"], "fields": {
         "supplier_name": '=HYPERLINK("http://evil","x")'}, "line_items": [{"description": "@SUM(A1)"}]})
-    body = {"document_ids": [d["id"]], "include_unapproved": True}
+    d = a.get(a.url(f"/documents/{d['id']}")).json()
+    approval = {"version": d["version"], "override_reason": "test"}
+    assert a.post(a.url(f"/documents/{d['id']}/approve"), json=approval).status_code == 200
+    body = {"document_ids": [d["id"]]}
     url = a.post(a.url("/exports"), json={**body, "format": "xlsx"}).json()["url"]
     book = openpyxl.load_workbook(io.BytesIO(a.client.get(url).content))
     cells = [c for ws in book for row in ws.iter_rows() for c in row if isinstance(c.value, str)]
@@ -116,7 +120,10 @@ def test_download_links_expire_and_cannot_be_tampered(account):
     a.upload(("a.pdf", invoice_pdf()))
     drain()
     doc = a.get(a.url("/documents")).json()["items"][0]["id"]
-    made = a.post(a.url("/exports"), json={"document_ids": [doc], "format": "csv", "include_unapproved": True}).json()
+    assert a.post(a.url("/exports"), json={"document_ids": [doc], "format": "csv"}).status_code == 422  # unapproved
+    d = a.get(a.url(f"/documents/{doc}")).json()
+    a.post(a.url(f"/documents/{doc}/approve"), json={"version": d["version"], "override_reason": "test"})
+    made = a.post(a.url("/exports"), json={"document_ids": [doc], "format": "csv"}).json()
     assert a.client.get(made["url"]).status_code == 200
     assert a.client.get(made["url"][:-2] + "00").status_code == 403
     assert a.client.get(f"/api/downloads/{made['id']}?sig={sign(made['id'], -1)}").status_code == 403
@@ -186,8 +193,6 @@ def test_webhooks_reject_bad_signatures_and_never_revive_cancelled(account):
 
 
 def test_live_razorpay_keys_and_weak_production_secrets_are_refused():
-    import pytest
-
     with pytest.raises(RuntimeError):
         Settings(razorpay_key_id="rzp_live_abc").check()
     with pytest.raises(RuntimeError):
@@ -232,3 +237,135 @@ def test_s3_storage_backend(monkeypatch):
         store.put("org/a.pdf", b"hello")
         assert store.get("org/a.pdf") == b"hello"
         store.delete("org/a.pdf")
+
+
+def test_cancel_or_delete_during_processing_never_resurrects_the_job(account):
+    from app.worker import claim, process
+
+    a = account()
+    a.set_plan("starter")
+    batch = a.upload(("bad.pdf", make_pdf("EXPLODE")), ("ok.pdf", invoice_pdf())).json()
+
+    class CancelThenFail(FakeSandbox):
+        def extract(self, path, *args):
+            a.post(a.url(f"/batches/{batch['batch_id']}/cancel"))
+            raise OSError("failed after cancel")
+
+    with new_session() as db:
+        process(db, claim(db), CancelThenFail())
+        assert {j.status for j in db.query(m.Job)} == {"cancelled"}
+        assert {d.status for d in db.query(m.Document)} == {"cancelled"}
+    a.upload(("x.pdf", invoice_pdf("INV-7")))
+
+    class DeleteMidway(FakeSandbox):
+        def extract(self, path, *args):
+            result = super().extract(path)
+            with new_session() as other:
+                doc = other.query(m.Document).filter_by(filename="x.pdf").one()
+            a.post(a.url("/documents/delete"), json={"document_ids": [doc.id]})
+            return result
+
+    with new_session() as db:
+        process(db, claim(db), DeleteMidway())  # must not raise
+        assert db.query(m.Document).filter_by(filename="x.pdf").count() == 0
+
+
+def test_late_webhook_does_not_downgrade_a_newer_subscription(account):
+    a = account()
+    a.set_plan("professional")
+    with new_session() as db:
+        db.add(m.Subscription(org_id=a.org, plan="starter", provider_id="sub_old", status="active"))
+        db.add(m.Subscription(org_id=a.org, plan="professional", provider_id="sub_new", status="active"))
+        db.commit()
+    body = json.dumps({"event": "subscription.cancelled", "payload": {"subscription": {"entity": {"id": "sub_old"}}}}).encode()
+    sig = hmac.new(b"test_webhook_secret", body, hashlib.sha256).hexdigest()
+    a.client.post("/api/webhooks/razorpay", content=body, headers={"x-razorpay-signature": sig})
+    with new_session() as db:
+        assert db.get(m.Organisation, a.org).plan == "professional"
+
+
+def test_downgrade_makes_extra_members_read_only(account):
+    owner = account()
+    owner.set_plan("starter")
+    link = owner.post(owner.url("/invitations"), json={"email": "e@example.com", "role": "editor"}).json()["link"]
+    editor = account("e@example.com", None)
+    editor.post("/api/invitations/accept", json={"token": link.split("invite=")[1]})
+    editor.org, editor.workspace = owner.org, owner.workspace
+    assert editor.upload(("a.pdf", invoice_pdf())).status_code == 201
+    owner.set_plan("free")
+    assert editor.upload(("b.pdf", invoice_pdf("INV-2"))).status_code == 402
+    assert editor.get(editor.url("/documents")).status_code == 200
+    assert owner.upload(("c.pdf", invoice_pdf("INV-3"))).status_code == 201
+
+
+def test_account_update_and_login_audit(account, client):
+    a = account()
+    other = client.post("/api/auth/login", json={"email": "owner@example.com", "password": "correct-horse-battery"}).json()["token"]
+    body = {"current_password": "wrong-password-here", "new_password": "brand-new-password-9"}
+    assert a.client.patch("/api/auth/account", headers=a.headers, json=body).status_code == 400
+    body["current_password"] = "correct-horse-battery"
+    assert a.client.patch("/api/auth/account", headers=a.headers, json={**body, "name": "Asha"}).status_code == 200
+    assert a.get("/api/me").json()["name"] == "Asha"
+    assert client.get("/api/me", headers={"Authorization": f"Bearer {other}"}).status_code == 401
+    client.post("/api/auth/login", json={"email": "owner@example.com", "password": "brand-new-password-9"})
+    assert "auth.login" in {row["action"] for row in a.get(a.url("/audit")).json()}
+
+
+def test_chunked_upload_without_content_length_is_capped(account, monkeypatch):
+    from app.main import BodyLimit, app
+
+    a = account()
+    layer = app.middleware_stack
+    while not isinstance(layer, BodyLimit):
+        layer = layer.app
+    monkeypatch.setattr(layer, "limit", 1000)
+    chunks = (b"x" * 600 for _ in range(3))
+    r = a.client.post("/api/auth/login", content=chunks, headers={"content-type": "application/json"})
+    assert r.status_code == 413
+
+
+@pytest.mark.docling
+def test_document_processing_does_not_fetch_external_links(tmp_path):
+    """SSRF guard: a DOCX/XLSX that references a remote image must not cause a request."""
+    import http.server
+    import threading
+
+    import docx
+    from docx.opc.constants import RELATIONSHIP_TYPE
+
+    hits = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            hits.append(self.path)
+            self.send_response(404)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/leak.png"
+    d = docx.Document()
+    d.add_picture(io.BytesIO(_tiny_png()))
+    rid = d.part.relate_to(url, RELATIONSHIP_TYPE.IMAGE, is_external=True)
+    blip = d.element.body.xpath(".//a:blip")[0]
+    ns = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+    del blip.attrib[ns + "embed"]
+    blip.set(ns + "link", rid)
+    d.add_paragraph("Invoice No: 1")
+    d.save(tmp_path / "x.docx")
+    from app.extraction.runner import extract_ir
+
+    extract_ir(str(tmp_path / "x.docx"))
+    server.shutdown()
+    assert hits == []
+
+
+def _tiny_png() -> bytes:
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "red").save(buf, "PNG")
+    return buf.getvalue()
