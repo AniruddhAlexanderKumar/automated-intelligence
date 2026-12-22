@@ -19,4 +19,6 @@ curl -H "x-api-key: $KEY" -H 'content-type: application/json' \
 | `POST /exports`, `GET /exports` | Create and list exports |
 | `GET /analytics`, `/team`, `/audit`, `/billing` | Reporting and administration |
 
+Exports contain approved documents only. `PATCH /api/auth/account` changes name or password.
+
 Razorpay webhook: `POST /api/webhooks/razorpay` (HMAC-verified, idempotent).

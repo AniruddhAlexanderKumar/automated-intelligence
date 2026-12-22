@@ -19,9 +19,23 @@ Obligations: keep licence texts and notices when distributing images (pip/npm me
 image). If you distribute the software, meet LGPL replacement requirements for psycopg. Running it as SaaS does
 not distribute the server code, but the browser bundle is distributed (MIT notices apply).
 
-**Model weights** (Docling layout and table models from Hugging Face, PaddleOCR-derived RapidOCR models) are
-downloaded at build time and have their own terms. Review each model card before commercial launch; this has
-not been done. Transitive dependencies have not all been reviewed individually.
+## Model weights (licensed separately from the code)
+Checked on the model cards on 2026-12-22:
+
+| Model | Licence | Notes |
+|---|---|---|
+| docling-project/docling-layout-heron | Apache-2.0 | page layout |
+| docling-project/docling-models (TableFormer) | CDLA-Permissive-2.0 and Apache-2.0 | table structure |
+| PP-OCRv6 det/rec, ch_ppocr_mobile_v2.0 cls (ONNX, shipped in `rapidocr`) | Apache-2.0 per RapidOCR; copyright Baidu / PaddleOCR | OCR |
+
+These permit commercial SaaS use. If you distribute an image containing them, include the licence texts and
+attribution (the image does not yet carry a collected NOTICE file; add one). Training-data rights behind the
+models were not reviewed. Transitive dependencies were not all reviewed individually.
+
+## Open questions for a lawyer
+- Terms of service, privacy notice, DPDP Act duties, data-processing terms with customers.
+- Right to use the names "Automated by Aᴷ" / "Automated Intelligence" (no trademark search done).
+- Choice of licence (or private repository) for this code.
 
 **This repository has no LICENSE file.** It is public, so others can read it but have no licence to reuse it.
 Make it private if the product is meant to be proprietary.

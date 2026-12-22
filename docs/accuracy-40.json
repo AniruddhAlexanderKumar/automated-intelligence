@@ -1,0 +1,115 @@
+{
+  "seconds": 222.7,
+  "cached_docling_output": false,
+  "tune": {
+    "documents": 20,
+    "header": {
+      "correct": 173,
+      "total": 176,
+      "percent": 98.3
+    },
+    "header_invoice": {
+      "correct": 100,
+      "total": 101,
+      "percent": 99.0
+    },
+    "header_receipt": {
+      "correct": 29,
+      "total": 30,
+      "percent": 96.7
+    },
+    "header_purchase_order": {
+      "correct": 44,
+      "total": 45,
+      "percent": 97.8
+    },
+    "line_cells": {
+      "correct": 388,
+      "total": 392,
+      "percent": 99.0
+    },
+    "item_count": {
+      "correct": 20,
+      "total": 20,
+      "percent": 100.0
+    },
+    "numeric": {
+      "correct": 340,
+      "total": 340,
+      "percent": 100.0
+    },
+    "absent_left_blank": {
+      "correct": 9,
+      "total": 9,
+      "percent": 100.0
+    },
+    "classification": {
+      "correct": 19,
+      "total": 20,
+      "percent": 95.0
+    },
+    "processing": {
+      "correct": 20,
+      "total": 20,
+      "percent": 100.0
+    },
+    "header_misses_left_blank": 0,
+    "header_misses_wrong_value": 3
+  },
+  "holdout": {
+    "documents": 20,
+    "header": {
+      "correct": 137,
+      "total": 179,
+      "percent": 76.5
+    },
+    "header_invoice": {
+      "correct": 81,
+      "total": 104,
+      "percent": 77.9
+    },
+    "header_receipt": {
+      "correct": 24,
+      "total": 30,
+      "percent": 80.0
+    },
+    "header_purchase_order": {
+      "correct": 32,
+      "total": 45,
+      "percent": 71.1
+    },
+    "line_cells": {
+      "correct": 708,
+      "total": 764,
+      "percent": 92.7
+    },
+    "item_count": {
+      "correct": 19,
+      "total": 20,
+      "percent": 95.0
+    },
+    "numeric": {
+      "correct": 606,
+      "total": 620,
+      "percent": 97.7
+    },
+    "absent_left_blank": {
+      "correct": 6,
+      "total": 6,
+      "percent": 100.0
+    },
+    "classification": {
+      "correct": 20,
+      "total": 20,
+      "percent": 100.0
+    },
+    "processing": {
+      "correct": 20,
+      "total": 20,
+      "percent": 100.0
+    },
+    "header_misses_left_blank": 36,
+    "header_misses_wrong_value": 6
+  },
+  "processing_failures": []
+}

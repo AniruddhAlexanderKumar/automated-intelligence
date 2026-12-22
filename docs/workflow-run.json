@@ -1,0 +1,95 @@
+{
+  "corrections": [
+    {
+      "file": "invoice-01.pdf",
+      "field": "due_date",
+      "extracted": "",
+      "corrected": "2026-12-23"
+    },
+    {
+      "file": "invoice-03.pdf",
+      "field": "invoice_number",
+      "extracted": "",
+      "corrected": "INV-2026-4003"
+    },
+    {
+      "file": "invoice-05.pdf",
+      "field": "invoice_date",
+      "extracted": "",
+      "corrected": "2026-12-16"
+    },
+    {
+      "file": "invoice-05.pdf",
+      "field": "due_date",
+      "extracted": "",
+      "corrected": "2027-01-15"
+    },
+    {
+      "file": "invoice-05.pdf",
+      "field": "subtotal",
+      "extracted": "",
+      "corrected": "4104.50"
+    },
+    {
+      "file": "invoice-07.pdf",
+      "field": "invoice_number",
+      "extracted": "",
+      "corrected": "INV-2026-4007"
+    },
+    {
+      "file": "invoice-07.pdf",
+      "field": "invoice_date",
+      "extracted": "",
+      "corrected": "2026-11-30"
+    },
+    {
+      "file": "invoice-07.pdf",
+      "field": "subtotal",
+      "extracted": "",
+      "corrected": "31974.50"
+    },
+    {
+      "file": "invoice-09.pdf",
+      "field": "due_date",
+      "extracted": "",
+      "corrected": "2027-01-14"
+    },
+    {
+      "file": "invoice-09.pdf",
+      "field": "subtotal",
+      "extracted": "",
+      "corrected": "8235.00"
+    }
+  ],
+  "approvedWithOverride": 0,
+  "search": {
+    "supplier": "Deccan Office Mart",
+    "found": 1
+  },
+  "isolation": {
+    "/api/orgs/A/documents": 404,
+    "/api/orgs/A/documents/docA": 404,
+    "/api/orgs/A/documents/docA/original": 404,
+    "/api/orgs/B/documents/docA": 404,
+    "/api/orgs/B/documents/docA/pages/0": 404,
+    "/api/orgs/A/audit": 404,
+    "export docA from org B": 404
+  },
+  "quota": {
+    "bulk": 402,
+    "uploads": {
+      "11": 201,
+      "12": 201,
+      "13": 201,
+      "14": 201,
+      "15": 201,
+      "16": 201,
+      "17": 201,
+      "18": 201,
+      "19": 201,
+      "20": 201,
+      "21": 402
+    },
+    "secondUser": 402
+  }
+}

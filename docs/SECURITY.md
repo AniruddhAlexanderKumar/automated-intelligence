@@ -8,6 +8,10 @@
   Docker network, non-root, capabilities dropped
 - CSP, nosniff, no-referrer, HSTS in production; spreadsheet formula neutralisation
 - Razorpay signature checks, event idempotency; no card data handled; live keys refused
+- Cancelled or deleted documents cannot be revived by a worker that was already processing them
+- Uploads are capped even when sent without a Content-Length header
+- Over-limit organisations (after a downgrade) are read-only for non-owners
+- SSRF: the app fetches no user-supplied URLs; a test confirms a DOCX linking a remote image causes no request
 - Retention setting, document and organisation deletion, audit log
 - No document is sent to any external AI service or used for training
 
@@ -20,6 +24,8 @@
 - ClamAV is off by default.
 - Deleted documents persist in backups and in previously generated exports until those expire under retention.
   Change history of a deleted document is removed with it; the audit entry (with filename) remains.
-- Dependency audit at build time: `pip-audit` reported Pillow 13.0.0 (CVE-2026-137940, no fixed version listed)
-  and an old `setuptools` in the build sandbox (the Dockerfile upgrades it). `npm audit`: 0 findings.
+- `pip-audit` (2026-12-22): Pillow 13.0.0, CVE-2026-137940, no fixed version listed. It affects `ImageMath`
+  divide/modulo, which this code does not call. `npm audit`: 0 findings.
+- Failed sign-ins are rate-limited but not written to the audit log.
+- Malware scanning must not be advertised until ClamAV has been run and tested.
 - India DPDP Act obligations (notice, consent, breach reporting, processor terms) need legal review.

@@ -3,7 +3,7 @@
   "header_wrong_value": 1,
   "set": "heldout",
   "documents": 11,
-  "seconds": 42.8,
+  "seconds": 49.1,
   "header_fields": {
     "correct": 108,
     "total": 114,
@@ -36,7 +36,7 @@
     "boxed-1: customer_name expected 'Paud Road Retail' got None",
     "boxed-2: customer_name expected 'Paud Road Retail' got None",
     "scan-saas_style: invoice_date expected '2026-11-26' got None",
-    "scan-boxed: supplier_name expected 'Western Ghats Traders' got 'Western Ghats'",
+    "scan-boxed: supplier_name expected 'Western Ghats Traders' got 'Western Ghats s Traders'",
     "scan-boxed: customer_name expected 'Lavasa Distributors' got None",
     "scan-boxed: line 1 unit_price expected '540.00' got None",
     "scan-boxed: line 1 line_total expected '9720.00' got '540.00'",

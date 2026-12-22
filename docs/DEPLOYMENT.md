@@ -1,4 +1,25 @@
 # Deployment
+## What can run where
+| Part | Needs | Vercel? |
+|---|---|---|
+| Frontend (static) | any static host, or the API container itself | yes |
+| API | Python process, PostgreSQL, file or S3 storage | not as configured |
+| Worker | long-running process, >1.25 GB per document, model files | no |
+
+The repository's Dockerfile serves the frontend and API from one origin, so a single server needs no separate
+frontend host. A frontend deployed to Vercel alone (root directory `frontend`) is a preview: it shows that no
+server is connected and disables sign-up. To connect it later, add a rewrite of `/api/(.*)` to the server's
+HTTPS URL in `frontend/vercel.json` (keeps one origin, no CORS). Note that Vercel's proxy has its own request
+size limits, so test large uploads. Vercel's Hobby plan is for non-commercial use only; a product for sale
+needs Pro (US$20/month) or another host.
+
+## Indicative monthly cost (checked December 2026, excluding taxes)
+| Option | Cost |
+|---|---|
+| Hetzner CX23, 2 vCPU/4 GB, with IPv4 and backups (EU region; availability has been limited) | about €7.10 |
+| DigitalOcean 2 vCPU/4 GB, Bangalore, with weekly backups | about US$28.80 |
+| Domain, transactional email, off-server backup storage | extra, not priced here |
+
 ## Single server with Docker Compose
 Minimum 2 vCPU, **4 GB RAM**, 20 GB disk.
 1. `cp .env.example .env`; set `SECRET_KEY`, `POSTGRES_PASSWORD`, `PUBLIC_URL`.
