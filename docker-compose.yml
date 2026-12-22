@@ -1,0 +1,68 @@
+# Local / single-server deployment. Copy .env.example to .env first.
+x-app: &app
+  image: automated-intelligence:local
+  pull_policy: never
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://automated:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/automated
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: automated
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: automated
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U automated"]
+      interval: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    build: .
+    command: alembic upgrade head
+    networks: [backend]
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]   # put a TLS reverse proxy in front for anything public
+    volumes: [storage:/data/storage]
+    networks: [backend, public]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: python -m app.worker
+    volumes: [storage:/data/storage]
+    networks: [backend]              # internal network: no route to the internet
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 3g
+    pids_limit: 256
+    restart: unless-stopped
+
+  clamav:                            # docker compose --profile scan up; set CLAMAV_HOST=clamav
+    image: clamav/clamav:stable
+    profiles: [scan]
+    networks: [backend, public]
+    restart: unless-stopped
+
+networks:
+  backend: {internal: true}
+  public: {}
+
+volumes:
+  pgdata:
+  storage:
