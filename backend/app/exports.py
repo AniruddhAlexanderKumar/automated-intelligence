@@ -96,6 +96,8 @@ def to_xlsx(docs: list[m.Document], columns: list[str]) -> bytes:
 
 def build(fmt: str, docs: list[m.Document], columns: list[str], originals=None) -> bytes:
     columns = [c for c in columns if c in COLUMNS] or default_columns(docs)
+    if "document_id" not in columns:  # keeps rows joinable to line items and source files
+        columns.append("document_id")
     if fmt == "xlsx":
         return to_xlsx(docs, columns)
     if fmt == "csv":

@@ -2,7 +2,7 @@ import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-MONEY_RE = re.compile(r"\(?-?\s*(?:(?:INR|USD|EUR|GBP|Rs\.?|₹|\$|€|£)\s*)?-?\d[\d,.\s']*\d\)?|\(?-?\d\)?")
+MONEY_RE = re.compile(r"\(?-?\s*(?:(?:INR|USD|EUR|GBP|AED|SGD|Rs\.?|₹|\$|€|£)\s*)?-?\d[\d,.\s']*\d\)?|\(?-?\d\)?")
 MONTHS = {m: i + 1 for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 
@@ -12,7 +12,7 @@ def parse_amount(text: str) -> Decimal | None:
         return None
     s = str(text).strip()
     negative = s.startswith("-") or (s.startswith("(") and s.endswith(")"))
-    s = re.sub(r"(?i)\b(INR|USD|EUR|GBP)(?![A-Za-z])|Rs\.?|[₹$€£()\s'\-]|/$", "", s).rstrip(".,")
+    s = re.sub(r"(?i)\b(INR|USD|EUR|GBP|AED|SGD)(?![A-Za-z])|Rs\.?|[₹$€£()\s'\-]|/$", "", s).rstrip(".,")
     if not s or not re.fullmatch(r"\d[\d.,]*", s):
         return None
     if re.search(r",\d{1,2}$", s) and (s.count(",") == 1):  # 1.234,56
@@ -78,7 +78,9 @@ def parse_date(text: str) -> tuple[str | None, bool]:
 
 def detect_currency(text: str) -> str | None:
     for code, pattern in (("INR", r"\bINR(?![A-Za-z])|₹|\bRs\.?(?=\s?\d)|\bRupees\b"), ("USD", r"\bUSD\b|US\$"),
-                          ("EUR", r"\bEUR\b|€"), ("GBP", r"\bGBP\b|£"), ("USD", r"\$\s?\d")):
+                          ("EUR", r"\bEUR\b|€"), ("GBP", r"\bGBP\b|£"), ("USD", r"\$\s?\d"),
+                          ("AED", r"\bAED\b"), ("SGD", r"\bSGD\b|S\$"),
+                          ("GBP", r"GBP(?=\s?\d)"), ("EUR", r"EUR(?=\s?\d)"), ("USD", r"USD(?=\s?\d)")):
         if re.search(pattern, text):
             return code
     return None

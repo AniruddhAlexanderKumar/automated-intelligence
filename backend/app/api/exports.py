@@ -24,9 +24,7 @@ def _link(record: m.ExportRecord) -> str:
 def create_export(body: ExportIn, ctx: Ctx = Depends(org_ctx)):
     ctx.require("reviewer")
     docs = [ctx.get(m.Document, i) for i in dict.fromkeys(body.document_ids)]
-    if not body.include_unapproved:
-        docs = [d for d in docs if d.status == "approved"]
-    docs = [d for d in docs if d.status in ("approved", "needs_review")]
+    docs = [d for d in docs if d.status == "approved"]  # only human-approved data leaves the system
     if not docs:
         raise HTTPException(422, "None of the selected documents are approved yet")
     limit = ctx.plan["xlsx_max_documents"]

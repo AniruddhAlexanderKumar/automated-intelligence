@@ -10,7 +10,7 @@ from email.message import EmailMessage
 from argon2 import PasswordHasher
 from argon2.exceptions import Argon2Error
 from fastapi import Depends, Header, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -121,6 +121,12 @@ class Ctx:
     def require(self, role: str) -> None:
         if ROLES[self.role] < ROLES[role]:
             raise HTTPException(403, f"Requires {role} role or higher")
+        if role != "viewer" and self.role != "owner":
+            members = self.db.scalar(select(func.count()).select_from(m.Membership)
+                                     .where(m.Membership.org_id == self.org.id))
+            if members > self.plan["users"]:  # e.g. after a downgrade
+                raise HTTPException(402, "This organisation has more members than its plan allows. "
+                                         "Non-owners are read-only until the owner removes members or upgrades.")
 
     def get(self, model, object_id: str, lock: bool = False):
         q = select(model).where(model.id == object_id, model.org_id == self.org.id)

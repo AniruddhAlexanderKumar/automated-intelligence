@@ -118,7 +118,11 @@ def handle_webhook(db: Session, body: bytes, signature: str, event_id: str, payl
     if status == "active":
         org.plan = sub.plan
     elif status in ("halted", "paused", "cancelled", "completed"):
-        org.plan = "free"  # 'pending' (retrying a failed charge) keeps access
+        # A late event for an old subscription must not downgrade a customer who has a newer live one.
+        other = db.scalar(select(m.Subscription).where(
+            m.Subscription.org_id == org.id, m.Subscription.id != sub.id,
+            m.Subscription.status.in_(["active", "pending"])))
+        org.plan = other.plan if other else "free"  # 'pending' (retrying a failed charge) keeps access
     return "processed"
 
 

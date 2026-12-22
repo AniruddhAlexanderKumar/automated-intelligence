@@ -7,7 +7,7 @@ from ..config import get_settings
 from ..db import get_db
 from ..security import (client_ip, current_user, digest, hash_password, issue_token, rate_limit, read_token,
                         send_email, verify_password)
-from .schemas import Email, Login, Register, Reset, TokenIn
+from .schemas import Account, Email, Login, Register, Reset, TokenIn
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 DUMMY_HASH = hash_password("timing-equaliser-not-a-real-password")
@@ -63,6 +63,8 @@ def login(body: Login, request: Request, db: Session = Depends(get_db)):
         _send_link(db, user, "verify", 24, "Verify your Automated account")
         raise HTTPException(403, "Verify your email first. A new link has been sent.")
     token = issue_token(db, user.id, "session", get_settings().session_hours)
+    for org_id in db.scalars(select(m.Membership.org_id).where(m.Membership.user_id == user.id)):
+        db.add(m.Audit(org_id=org_id, user_id=user.id, action="auth.login", target=user.id, detail={}))
     db.commit()
     return {"token": token}
 
@@ -92,5 +94,21 @@ def reset(body: Reset, db: Session = Depends(get_db)):
     user.password_hash = hash_password(body.password)
     user.email_verified_at = user.email_verified_at or m.now()
     db.execute(delete(m.Token).where(m.Token.user_id == user.id))  # sign out everywhere
+    db.commit()
+    return {"ok": True}
+
+
+@router.patch("/account")
+def update_account(body: Account, authorization: str = Header(default=""), user: m.User = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    user = db.get(m.User, user.id)
+    if body.name:
+        user.name = body.name
+    if body.new_password:
+        rate_limit(db, f"password:{user.id}", 5, 300)
+        if not verify_password(user.password_hash, body.current_password or ""):
+            raise HTTPException(400, "Current password is incorrect")
+        user.password_hash = hash_password(body.new_password)
+        db.execute(delete(m.Token).where(m.Token.user_id == user.id, m.Token.digest != digest(authorization[7:])))
     db.commit()
     return {"ok": True}

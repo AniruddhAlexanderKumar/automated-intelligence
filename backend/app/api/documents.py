@@ -335,6 +335,9 @@ def analytics(ctx: Ctx = Depends(org_ctx)):
                               for (s, c), v in sorted(spend.items(), key=lambda kv: -kv[1])[:10]],
         "due_soon": sorted(due, key=lambda x: x["due_date"]),
         "common_corrections": [{"field": f, "count": n} for f, n in errors],
+        "failure_rate": round(statuses.get("failed", 0) / len(docs), 3) if docs else None,
+        "corrected_documents": ctx.db.scalar(select(func.count(func.distinct(m.Change.document_id))).where(
+            m.Change.org_id == ctx.org.id, m.Change.field != "tags")),
         "average_review_seconds": round(sum(review_seconds) / len(review_seconds)) if review_seconds else None,
         "recent_uploads": [summary(d) for d in recent],
         "recent_exports": [{"id": e.id, "filename": e.filename, "created_at": e.created_at} for e in exports],

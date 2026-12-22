@@ -64,6 +64,8 @@ def process(db: Session, job_id: str, sandbox: Sandbox) -> None:
     s = get_settings()
     storage = get_storage()
     job = db.get(m.Job, job_id)
+    if not job:  # document deleted after the job was claimed
+        return
     doc = db.get(m.Document, job.document_id)
     started = time.monotonic()
     try:
@@ -75,8 +77,9 @@ def process(db: Session, job_id: str, sandbox: Sandbox) -> None:
         result = extract(ir)
         for n, png in enumerate(ir["previews"]):
             storage.put(f"{doc.storage_key}.page{n}.png", png)
-        db.refresh(job, with_for_update=True)
-        if job.status != "running":  # cancelled while processing
+        job = db.scalar(select(m.Job).where(m.Job.id == job_id).with_for_update()
+                        .execution_options(populate_existing=True))
+        if not job or job.status != "running":  # cancelled while processing
             db.commit()
             return
         doc.doc_type, doc.fields = result["doc_type"], result["fields"]
@@ -91,7 +94,11 @@ def process(db: Session, job_id: str, sandbox: Sandbox) -> None:
         reindex(db, doc)
     except Exception as exc:
         db.rollback()
-        job = db.get(m.Job, job_id)
+        job = db.scalar(select(m.Job).where(m.Job.id == job_id).with_for_update()
+                        .execution_options(populate_existing=True))
+        if not job or job.status != "running":  # cancelled or deleted: do not resurrect it
+            db.commit()
+            return
         doc = db.get(m.Document, job.document_id)
         retryable = not isinstance(exc, ExtractionError) or exc.retryable
         final = not retryable or job.attempts >= s.job_max_attempts

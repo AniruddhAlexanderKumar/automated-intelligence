@@ -35,17 +35,17 @@ TITLES = [
     ("delivery_note", r"\bdelivery\s+(note|challan)\b|\bpacking\s+slip\b"),
     ("quotation", r"\bquotation\b|\bestimate\b|\bpro[\s-]?forma\b|^quote$"),
     ("receipt", r"\breceipt\b|\bcash\s+memo\b"),
-    ("invoice", r"\binvoice\b|\bbill\s+of\s+supply\b"),
+    ("invoice", r"\binvoice\b|\bbill\s*of\s*supply\b"),
 ]
 LABELS = {
-    "invoice_number": [r"(?:tax\s+)?invoice\s*(?:no\.?|number|#|num\b)", r"bill\s*(?:no\.?|number|#)", r"inv\.?\s*(?:no\.?|#)", r"^(?:tax\s+)?invoice"],
-    "invoice_date": [r"invoice\s+date", r"date\s+of\s+(?:issue|invoice)", r"bill\s+date", r"issue\s+date", r"dated", r"issued(?:\s+on)?", r"(?<![a-z] )date"],
-    "due_date": [r"(?:payment\s+)?due\s+(?:date|by|on)", r"pay\s+by", r"payment\s+due", r"(?<![a-z] )due"],
-    "po_number": [r"(?:purchase\s+order|p\.?\s?o\.?)\s*(?:no\.?|number|#|ref(?:erence)?\.?)", r"order\s*(?:no\.?|number|#|ref)"],
+    "invoice_number": [r"(?:tax\s+)?invoice\s*(?:no\.?|number|#|num\b)", r"bill\s*(?:no\.?|number|#)", r"inv\.?\s*(?:no\.?|#)", r"(?:ref(?:erence)?|document|voucher)\s*(?:no\.?|number|#)", r"^(?:tax\s+)?invoice"],
+    "invoice_date": [r"invoice\s+date", r"date\s+of\s+(?:issue|invoice)", r"bill(?:ing)?\s+date", r"issue\s+date", r"dated", r"issued(?:\s+on)?", r"(?<![a-z] )date"],
+    "due_date": [r"(?:payment\s+)?due\s+(?:date|by|on)", r"pay\s+by", r"payment\s+due", r"settlement\s+date", r"(?<![a-z] )due"],
+    "po_number": [r"(?:purchase\s+order|p\.?\s?o\.?)\s*(?:no\.?|number|#|ref(?:erence)?\.?|id)", r"order\s*(?:no\.?|number|#|ref)"],
     "payment_terms": [r"(?:payment\s+)?terms(?:\s+of\s+payment)?"],
-    "date": [r"(?:receipt|bill|txn|transaction)?\s*date"],
-    "po_date": [r"(?:po|order)\s+date", r"(?<![a-z] )date"],
-    "delivery_date": [r"(?:expected\s+)?delivery\s+(?:date|by)", r"deliver\s+by", r"dispatch\s+date", r"(?<![a-z] )date"],
+    "date": [r"(?:receipt|bill|txn|transaction)?\s*date", r"^dt"],
+    "po_date": [r"(?:po|order|purchase|issue)\s+date", r"raised\s+on", r"(?<![a-z] )date"],
+    "delivery_date": [r"(?:expected\s+)?delivery\s+(?:date|by)", r"expected\s+delivery", r"ship\s+date", r"deliver\s+by", r"dispatch\s+date", r"(?:required|needed)\s+by"],
     "quote_number": [r"(?:quotation|quote|estimate|pro[\s-]?forma)\s*(?:no\.?|number|#|ref\.?)"],
     "quote_date": [r"(?:quotation|quote|estimate)\s+date", r"(?<![a-z] )date"],
     "valid_until": [r"valid\s+(?:until|till|upto|up\s+to)"],
@@ -53,16 +53,16 @@ LABELS = {
 }
 PARTY_LABELS = {
     "supplier": r"supplier|vendor|seller|sold\s+by|from",
-    "customer": r"bill(?:ed)?\s+to|invoice\s+to|customer(?:\s+name)?|client|sold\s+to|deliver(?:ed)?\s+to|ship\s+to|quote(?:d)?\s+(?:to|for)|prepared\s+for|buyer|invoiced\s+to|m/s\.?",
-    "buyer": r"buyer|ordered\s+by|bill\s+to|ship\s+to|deliver\s+to",
+    "customer": r"bill(?:ed)?\s+to|invoice\s+to|customer(?:\s+name)?|client|sold\s+to|deliver(?:ed)?\s+to|ship\s+to|quote(?:d)?\s+(?:to|for)|prepared\s+for|buyer|invoiced\s+to|consignee|account\s+name|to(?=\s*:)|m/s\.?",
+    "buyer": r"buyer|ordered\s+by|bill\s+to|ship\s+to|deliver\s+to|consignee|company(?=\s*:)",
 }
 ANY_LABEL = re.compile(r"(?i)^\s*(?:" + "|".join(PARTY_LABELS.values()) + r"|" + "|".join(
     p for patterns in LABELS.values() for p in patterns) + r"|gstin|phone|tel|e-?mail|subtotal|total)\b")
 COLUMNS = [
-    ("line_total", r"amount|line\s*total|^total|value|net"),
-    ("unit_price", r"unit\s*(price|cost|rate)|price|rate|cost"),
-    ("quantity", r"qty|quantity|units?\b|nos\b|hours"),
-    ("description", r"desc|item|particular|product|goods|service|details|material"),
+    ("line_total", r"amount|line\s*total|^total|value|net|extended|^sum$"),
+    ("unit_price", r"unit\s*(price|cost|rate)|price|rate|cost|^each$"),
+    ("quantity", r"qty|quantity|units?\b|nos\b|hours|pieces"),
+    ("description", r"desc|item|particular|product|goods|service|details|material|article"),
 ]
 
 
@@ -172,8 +172,13 @@ def _letterhead(doc: Doc):
             continue
         if any(re.search(p, text, re.I) for _, p in TITLES) or re.fullmatch(r"[\W\d]+", text):
             continue
-        if re.match(r"(?i)^(original|duplicate|page)\b", text):
+        if re.match(r"(?i)^(original|duplicate|page)\b", text) or re.fullmatch(r"(?i)(purchase|order|tax|bill)|.*#.*|[A-Z]{1,5}-\d+", text):
             continue
+        # OCR can split a heading into several boxes on one line; join the close neighbours.
+        height = cell["bbox"][3] - cell["bbox"][1]
+        right = doc.right_of(cell)
+        if cell.get("ocr") and right and right["bbox"][0] - cell["bbox"][2] < height * 0.5:
+            text = f"{text} {right['text'].strip()}"
         return text, cell, "heuristic"
     return None
 
@@ -192,7 +197,7 @@ def _address(doc: Doc, name_cell: dict) -> str | None:
     return ", ".join(parts)
 
 
-def _totals(doc: Doc) -> dict:
+def _totals(doc: Doc, kind_of_doc: str = "invoice") -> dict:
     found: dict = {}
     taxes: list[tuple[Decimal, str, dict]] = []
     ranked: list[tuple[int, Decimal, dict]] = []
@@ -204,12 +209,14 @@ def _totals(doc: Doc) -> dict:
             if re.search(r"gstin|tax\s+invoice|invoice\s*(no|number|date|#)|hsn|tax\s+id|vat\s+(no|reg)", low):
                 continue
             kind = None
-            if re.match(r"\s*(sub[\s\-]?total|taxable\s+(value|amount)|net\s+amount|total\s+before\s+tax)", low):
+            if kind_of_doc == "receipt" and re.match(r"\s*(net\s+amount|bill\s+amount)\b", low):
+                kind, rank = "total", 0
+            elif re.match(r"\s*(sub[\s\-]?total|taxable\s*(value|amount)|net\s+amount|total\s+before\s+tax)", low):
                 kind = "subtotal"
             elif re.match(r"\s*(?:add\s*:?\s*)?(c?gst|sgst|igst|utgst|vat|sales\s+tax|service\s+tax|total\s+tax|tax)\b", low):
                 kind = "tax"
             elif m := re.match(r"\s*(grand\s+total|total\s+(amount\s+)?(due|payable)|amount\s+(due|payable)|balance\s+due"
-                               r"|net\s+payable|invoice\s+total|order\s+total|total\s+(amount|value)|total)\b", low):
+                               r"|net\s+payable|invoice\s+total|order\s+total|po\s+total|total\s+(amount|value)|total)\b", low):
                 kind = "total"
                 rank = 0 if m.group(1) != "total" else 1
             if not kind:
@@ -308,10 +315,10 @@ def _receipt_items(doc: Doc) -> list[dict]:
     items = []
     for row in doc.rows:
         text = "  ".join(c["text"] for c in row)
-        if re.match(r"(?i)\s*(sub[\s\-]?total|total|grand)", text):
+        if re.match(r"(?i)\s*(sub[\s\-]?total|total|grand|net\s+(amount|payable)|bill\s+amount|amount\s+paid|you\s+pay)", text):
             break
-        m = re.match(r"^(.*?[A-Za-z].*?)\s+(?:(\d+)\s*[xX@]\s*([\d,]+\.\d{2})\s+)?(?:Rs\.?|₹|INR)?\s*([\d,]+\.\d{2})$", text)
-        if m and not re.search(r"(?i)date|time|gst|tax|cash|card|change|tel|phone", m.group(1)):
+        m = re.match(r"^(.*?[A-Za-z].*?)(?:\s*(\d+)\s*[xX×@]\s*([\d,]+\.\d{2})\s*|\s+)(?:Rs\.?|₹|INR)?\s*([\d,]+\.\d{2})$", text)
+        if m and not re.search(r"(?i)date|time|gst|tax\b|vat\b|cash|card|change|tel\b|phone", m.group(1)):
             items.append({"description": m.group(1).strip(), "quantity": m.group(2),
                           "unit_price": money(parse_amount(m.group(3))), "line_total": money(parse_amount(m.group(4)))})
     return items
@@ -346,9 +353,9 @@ def extract(ir: dict, doc_type: str | None = None) -> dict:
                 put(name, *hit)
         elif name == "payment_terms":
             if hit := doc.labelled(LABELS[name], lambda t: t if len(t) < 80 else None):
-                put(name, *hit)
+                put(name, re.sub(r"(?i)^(net)(?=\d)", r"\1 ", hit[0]), hit[1], hit[2])
 
-    totals = _totals(doc)
+    totals = _totals(doc, kind)
     for name in AMOUNT_FIELDS & set(wanted):
         if name in totals:
             value, cell, source = totals[name]
@@ -364,7 +371,7 @@ def extract(ir: dict, doc_type: str | None = None) -> dict:
     supplier_key = "merchant" if kind == "receipt" else "supplier_name"
     hit = None
     if kind == "purchase_order":
-        hit = _party(doc, PARTY_LABELS["supplier"] + r"|to")
+        hit = _party(doc, PARTY_LABELS["supplier"] + r"|order\s+to|to|m/s\.?")
     elif kind != "receipt":
         hit = _party(doc, PARTY_LABELS["supplier"])
     letterhead = _letterhead(doc)

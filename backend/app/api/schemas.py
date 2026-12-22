@@ -28,6 +28,12 @@ class Email(BaseModel):
     email: str = Field(max_length=320)
 
 
+class Account(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    current_password: str | None = Field(default=None, max_length=128)
+    new_password: str | None = Field(default=None, min_length=10, max_length=128)
+
+
 class Name(BaseModel):
     name: str = Field(min_length=1, max_length=200)
 
@@ -74,7 +80,6 @@ class Ids(BaseModel):
 class ExportIn(Ids):
     format: Literal["xlsx", "csv", "line_items_csv", "json", "zip"]
     columns: list[str] = Field(default_factory=list, max_length=40)
-    include_unapproved: bool = False
 
 
 class SavedIn(BaseModel):
