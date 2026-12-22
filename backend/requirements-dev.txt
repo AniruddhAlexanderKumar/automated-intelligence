@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8
+reportlab
+python-docx
+moto[s3]
+pixeltable-pgserver

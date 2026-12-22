@@ -1,0 +1,52 @@
+# Plans, prices and allowances are unvalidated hypotheses. Edit here; no code changes needed.
+# Prices are in paise (INR x 100). razorpay_plan_env names the env var holding the Razorpay Plan ID.
+plans:
+  free:
+    name: Free
+    price_paise: 0
+    documents_per_month: 20
+    users: 1
+    bulk_upload: false
+    max_batch: 1
+    csv_export: true
+    xlsx_max_documents: 10      # "Limited" XLSX
+    api_access: none
+    review: basic
+  starter:
+    name: Starter
+    price_paise: 49900
+    razorpay_plan_env: RAZORPAY_PLAN_STARTER
+    documents_per_month: 250
+    users: 2
+    bulk_upload: true
+    max_batch: 50
+    csv_export: true
+    xlsx_max_documents: null
+    api_access: none
+    review: standard
+  professional:
+    name: Professional
+    price_paise: 149900
+    razorpay_plan_env: RAZORPAY_PLAN_PROFESSIONAL
+    documents_per_month: 1000
+    users: 5
+    bulk_upload: true
+    max_batch: 100
+    csv_export: true
+    xlsx_max_documents: null
+    api_access: limited
+    api_requests_per_minute: 30
+    review: standard
+  business:
+    name: Business
+    price_paise: 499900
+    razorpay_plan_env: RAZORPAY_PLAN_BUSINESS
+    documents_per_month: 5000
+    users: 15
+    bulk_upload: true
+    max_batch: 200
+    csv_export: true
+    xlsx_max_documents: null
+    api_access: full
+    api_requests_per_minute: 120
+    review: advanced
