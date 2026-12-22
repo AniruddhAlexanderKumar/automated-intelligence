@@ -50,7 +50,7 @@ function Root() {
     <AppContext.Provider value={{ user: me.user ?? me, org, workspace, go, reloadMe }}>
       <div className="min-h-screen md:flex">
         <nav className="shrink-0 border-b border-slate-200 bg-slate-900 p-3 text-slate-300 md:w-56 md:border-b-0">
-          <div className="mb-3 px-2 text-lg font-bold text-white">Automated</div>
+          <div className="mb-3 px-2 text-lg font-bold text-white">Automated <span className="text-xs font-medium text-indigo-300">by Aᴷ</span></div>
           <div className="mb-3 flex flex-col gap-2 text-slate-900">
             <Select aria-label="Organisation" value={org.id} onChange={e => setOrgId(e.target.value)}>{me.organisations.map((o: Org) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select>
             {org.workspaces.length > 1 && <Select aria-label="Workspace" value={workspace} onChange={e => setWorkspaceId(e.target.value)}>{org.workspaces.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>}

@@ -37,6 +37,8 @@ export function Analytics() {
       <p className="text-sm text-slate-500">Money figures include approved invoices only. Currencies are never added together.</p>
       <div className="grid gap-3 sm:grid-cols-3">
         {Object.entries(d.invoice_value).map(([c, v]) => <Stat key={c} name={`Total invoice value (${c})`} value={money(v as string, c)} />)}
+        <Stat name="Processing failure rate" value={d.failure_rate === null ? '—' : `${(d.failure_rate * 100).toFixed(1)}%`} />
+        <Stat name="Documents you corrected" value={d.corrected_documents} />
         <Stat name="Average time to approval" value={review === null ? '—' : review < 3600 ? `${Math.round(review / 60)} min` : `${(review / 3600).toFixed(1)} h`} />
       </div>
       <Card title="Due in the next 14 days"><Table head={['Supplier', 'Due', 'Total']} rows={d.due_soon.map((x: any) => [x.supplier, x.due_date, money(x.total, x.currency)])} /></Card>
@@ -168,6 +170,28 @@ export function Billing() {
   )
 }
 
+function AccountCard() {
+  const { user, reloadMe } = useApp()
+  const { busy, run, messages } = useAction()
+  const save = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const form = e.currentTarget
+    const body = Object.fromEntries([...new FormData(form)].filter(([, v]) => v))
+    run(async () => { await api('/auth/account', 'PATCH', body); await reloadMe(); form.reset(); return body.new_password ? 'Saved. Other sessions were signed out.' : 'Saved.' })
+  }
+  return (
+    <Card title="Your account">
+      <form onSubmit={save} className="flex flex-wrap items-end gap-2 text-sm">
+        <label>Name<br /><Input name="name" defaultValue={user.name} /></label>
+        <label>Current password<br /><Input name="current_password" type="password" autoComplete="current-password" /></label>
+        <label>New password<br /><Input name="new_password" type="password" minLength={10} autoComplete="new-password" /></label>
+        <Button type="submit" disabled={busy}>Update account</Button>
+      </form>
+      <div className="mt-2">{messages}</div>
+    </Card>
+  )
+}
+
 export function Settings() {
   const { org, reloadMe, go } = useApp()
   const validation = org.settings.validation ?? {}
@@ -181,11 +205,12 @@ export function Settings() {
       await reloadMe(); return 'Settings saved.'
     })
   }
-  if (!can(org, 'admin')) return <Alert tone="info">Only administrators can change settings.</Alert>
+  if (!can(org, 'admin')) return <div className="space-y-4"><h1 className="text-xl font-bold">Settings</h1><AccountCard /></div>
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">Settings</h1>
       {messages}
+      <AccountCard />
       <Card title="Validation and retention">
         <form onSubmit={save} className="space-y-3 text-sm">
           <label className="block">Rounding tolerance for amount checks<br /><Input name="tolerance" defaultValue={validation.amount_tolerance ?? '1.00'} /></label>

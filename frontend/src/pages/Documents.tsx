@@ -91,7 +91,6 @@ export default function Documents() {
   const [selected, setSelected] = useState<string[]>([])
   const [format, setFormat] = useState('xlsx')
   const [columns, setColumns] = useState<string[]>([])
-  const [draft, setDraft] = useState(false)
   const query = new URLSearchParams({ ...filters, workspace_id: workspace, limit: '500' }).toString()
   const { data, error, reload } = useLoad<any>(() => api(`/orgs/${org.id}/documents?${query}`), [org.id, query])
   const saved = useLoad<any[]>(() => api(`/orgs/${org.id}/saved?kind=filter`), [org.id])
@@ -109,7 +108,7 @@ export default function Documents() {
     if (name) run(async () => { await api(`/orgs/${org.id}/saved`, 'POST', { kind, name, data: value }); after(); return 'Saved.' })
   }
   const exportSelected = () => run(async () => {
-    const r = await api(`/orgs/${org.id}/exports`, 'POST', { document_ids: selected, format, columns, include_unapproved: draft })
+    const r = await api(`/orgs/${org.id}/exports`, 'POST', { document_ids: selected, format, columns })
     await saveBlob(r.url, r.filename)
     return `Exported ${r.document_count} document(s).${r.skipped ? ` ${r.skipped} skipped because not approved.` : ''}`
   })
@@ -142,7 +141,7 @@ export default function Documents() {
           <Select aria-label="Export format" value={format} onChange={e => setFormat(e.target.value)}>
             <option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV</option><option value="line_items_csv">Line items CSV</option><option value="json">JSON</option><option value="zip">ZIP bundle</option>
           </Select>
-          <label className="flex items-center gap-1"><input type="checkbox" checked={draft} onChange={e => setDraft(e.target.checked)} />include unapproved</label>
+          <span className="text-slate-500">approved only</span>
           <Button disabled={!selected.length || busy || !can(org, 'reviewer')} onClick={exportSelected}>Export</Button>
           {can(org, 'admin') && <Button variant="danger" disabled={!selected.length} onClick={remove}>Delete</Button>}
         </div>}>
