@@ -1,0 +1,44 @@
+{
+  "header_missing_flagged_blank": 0,
+  "header_wrong_value": 1,
+  "set": "dev",
+  "documents": 13,
+  "seconds": 77.8,
+  "header_fields": {
+    "correct": 135,
+    "total": 136,
+    "percent": 99.3
+  },
+  "line_item_cells": {
+    "correct": 120,
+    "total": 120,
+    "percent": 100.0
+  },
+  "per_field": {
+    "invoice_number": "11/11",
+    "invoice_date": "11/11",
+    "due_date": "11/11",
+    "supplier_name": "12/12",
+    "supplier_address": "11/11",
+    "customer_name": "11/11",
+    "currency": "13/13",
+    "subtotal": "12/12",
+    "tax": "13/13",
+    "total": "13/13",
+    "payment_terms": "10/11",
+    "line:description": "30/30",
+    "line:quantity": "30/30",
+    "line:unit_price": "30/30",
+    "line:line_total": "30/30",
+    "merchant": "1/1",
+    "date": "1/1",
+    "payment_method": "1/1",
+    "po_number": "1/1",
+    "po_date": "1/1",
+    "buyer_name": "1/1",
+    "delivery_date": "1/1"
+  },
+  "errors": [
+    "scan-0: payment_terms expected 'Net 30' got 'Net30'"
+  ]
+}

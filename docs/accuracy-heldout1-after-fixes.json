@@ -1,0 +1,46 @@
+{
+  "header_missing_flagged_blank": 5,
+  "header_wrong_value": 1,
+  "set": "heldout",
+  "documents": 11,
+  "seconds": 42.8,
+  "header_fields": {
+    "correct": 108,
+    "total": 114,
+    "percent": 94.7
+  },
+  "line_item_cells": {
+    "correct": 116,
+    "total": 120,
+    "percent": 96.7
+  },
+  "per_field": {
+    "invoice_number": "11/11",
+    "invoice_date": "10/11",
+    "due_date": "11/11",
+    "supplier_name": "10/11",
+    "supplier_address": "11/11",
+    "customer_name": "7/11",
+    "currency": "11/11",
+    "subtotal": "11/11",
+    "tax": "11/11",
+    "total": "11/11",
+    "line:description": "30/30",
+    "line:quantity": "30/30",
+    "line:unit_price": "28/30",
+    "line:line_total": "28/30",
+    "payment_terms": "4/4"
+  },
+  "errors": [
+    "boxed-0: customer_name expected 'Paud Road Retail' got None",
+    "boxed-1: customer_name expected 'Paud Road Retail' got None",
+    "boxed-2: customer_name expected 'Paud Road Retail' got None",
+    "scan-saas_style: invoice_date expected '2026-11-26' got None",
+    "scan-boxed: supplier_name expected 'Western Ghats Traders' got 'Western Ghats'",
+    "scan-boxed: customer_name expected 'Lavasa Distributors' got None",
+    "scan-boxed: line 1 unit_price expected '540.00' got None",
+    "scan-boxed: line 1 line_total expected '9720.00' got '540.00'",
+    "scan-boxed: line 2 unit_price expected '310.00' got None",
+    "scan-boxed: line 2 line_total expected '620.00' got '310.00'"
+  ]
+}
