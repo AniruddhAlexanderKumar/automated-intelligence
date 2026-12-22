@@ -41,7 +41,7 @@ def validate(db: Session, doc: m.Document, settings: dict) -> list[dict]:
         if value and name in DATE_FIELDS and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
             out.append(issue("bad_date", f"{name} must be YYYY-MM-DD", name, "error"))
         if doc.meta.get(name, {}).get("ambiguous"):
-            out.append(issue("ambiguous_date", "Day/month order is ambiguous; read as day-first", name))
+            out.append(issue("ambiguous_date", f"{name.replace('_', ' ').capitalize()}: day/month order is ambiguous; read as day-first", name))
         if doc.meta.get(name, {}).get("source") == "heuristic":
             out.append(issue("guessed_value", f"{name.replace('_', ' ')} was inferred from page position; please check", name))
         if (c := doc.meta.get(name, {}).get("ocr_confidence")) is not None and c < 0.85:
